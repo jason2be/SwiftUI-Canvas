@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { StringDecoder } from "node:string_decoder";
 import { checkDocFile, tidyDoc, buildPromptForDoc, openLink, importHtml, docFromInput, docFromInputReported, type Lang } from "../cli/core";
 import { isProject, validateDoc } from "../lib/project";

@@ -14,7 +14,7 @@
     "build:cli": "esbuild cli/index.ts --bundle --platform=node --format=esm --outfile=dist/cli.js && chmod +x dist/cli.js",
     "build:cli:watch": "esbuild cli/index.ts --bundle --platform=node --format=esm --outfile=dist/cli.js --banner:js=\"#!/usr/bin/env node\" --watch",
     "pretest": "npm run typecheck",
-    "build:mcp": "esbuild mcp/server.ts --bundle --platform=node --format=esm --outfile=dist/mcp.js --define:__MCP_ENTRY__=true"
+    "build:mcp": "esbuild mcp/server.ts --bundle --platform=node --format=esm --outfile=dist/mcp.js --define:__MCP_ENTRY__=true && chmod +x dist/mcp.js"
   },
   "dependencies": {
     "lucide-react": "^1.41.0",
