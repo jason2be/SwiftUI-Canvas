@@ -1,0 +1,88 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (for example v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve tag
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="$REF_NAME"
+          fi
+          case "$TAG" in
+            v*) ;;
+            *)
+              echo "Release tag must start with v: $TAG" >&2
+              exit 1
+              ;;
+          esac
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.meta.outputs.tag }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build:cli
+      - run: npm run build:mcp
+
+      - name: Package CLI and MCP artifacts
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          test -f dist/cli.js
+          test -f dist/mcp.js
+          chmod +x dist/cli.js dist/mcp.js
+          mkdir -p release
+          cp dist/cli.js release/swiftui-canvas-cli.js
+          cp dist/mcp.js release/swiftui-canvas-mcp.js
+          tar -czf "release/swiftui-canvas-${TAG}-cli-mcp.tar.gz" \
+            -C dist cli.js mcp.js \
+            -C "$GITHUB_WORKSPACE" LICENSE NOTICE README.md CHANGELOG.md
+          zip -j "release/swiftui-canvas-${TAG}-cli-mcp.zip" \
+            dist/cli.js dist/mcp.js LICENSE NOTICE README.md CHANGELOG.md
+          ls -la release
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            release/swiftui-canvas-cli.js
+            release/swiftui-canvas-mcp.js
+            release/swiftui-canvas-${{ steps.meta.outputs.tag }}-cli-mcp.tar.gz
+            release/swiftui-canvas-${{ steps.meta.outputs.tag }}-cli-mcp.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

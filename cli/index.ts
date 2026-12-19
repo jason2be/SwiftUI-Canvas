@@ -18,7 +18,7 @@ Usage:
   swiftui-canvas preview <file.sc.json> [--port <n>]
 
 Every command reads a Document (the .sc.json this project saves). Run
-"swiftui-canvas import" (once built) to turn an HTML page into one.`;
+"swiftui-canvas import" to turn a static HTML page into one.`;
 
 function parseArgs(args: string[]): { pos: string[]; flags: Record<string, string | boolean> } {
   const pos: string[] = [];
